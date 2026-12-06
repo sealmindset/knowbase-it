@@ -83,6 +83,9 @@ Each topic is one small JSON file in `topics/`, written the moment it is settled
   are what a live cue has to catch. Every one is in the topic's lines; the check fails on one that is not.
 - **`title`** is the only text that is yours. Keep it to a plain label. No claim, no number.
 - **`source_label`** says where the lines came from, in a few words.
+- **`priority`** (optional, a whole number from 1) puts a topic ahead of the rest on the upload sheet, lowest
+  first. Give 1 to the topic someone new to the subject needs before any other (what the thing is), then the next
+  few in the order a newcomer would need them. Leave it off the rest. It is your judgment: say so, and show the order.
 - Leave out: navigation, lists of links, change logs, install commands, anything that only makes sense on the
   page. A knowledge base of noise makes worse cues than a small one.
 - Never join two sentences, fix a typo or tidy a number. If the source is wrong, tell the person; the line still
@@ -112,15 +115,17 @@ anything that looks like a secret.
   line, because a line with a hole in it is no longer what the source says.
 - **A secret is only ever dropped.** The script refuses to keep one. Tell the person where it was found: a secret
   in a document is a problem of its own.
-- The name pattern is loose and finds product names too ("Claude Code"). The person can put names that are always
+- The name pattern is loose: two or more capitalized words, or one run-together name ("NorthwindCorp"). It
+  finds product names too ("Claude Code", "GitHub"). The person can put names that are always
   fine in `~/.claude/knowbase-it/allow.txt`, one per line; those are kept without asking.
 - The screen is a set of patterns. It misses what it does not name. Say so, and tell the person to read the
   upload files before adding them.
 
 ## 5. Ranking, and the upload sheet
 
-`kb.py build` ranks the files by how much they hold and recommends the first five (the person's number, if they
-set one). It writes `UPLOAD.md`: what to upload now, what can wait, what is already there and unchanged.
+`kb.py build` puts the topics that have a `priority` first, in that order, then the rest by how much they hold,
+and recommends the first five (the person's number, if they set one). Size alone is a poor guide: the definition
+of the subject is often its shortest topic, which is why the first few carry a priority. It writes `UPLOAD.md`: what to upload now, what can wait, what is already there and unchanged.
 
 When the person says which files they uploaded, record it with `kb.py uploaded`. The next build on the same
 folder then asks only for what is new or changed, so credits are not spent twice.

@@ -2,7 +2,8 @@
 
   <kb>/kb.json                {"title": ..., "industry": ..., "language": ...}
   <kb>/sources/*.txt          the documents as text (new_kb.sh)
-  <kb>/topics/<nn>-<slug>.json  one topic per file: {"title", "say": [...], "source_label", "lines": [{"text", "source"}]}
+  <kb>/topics/<nn>-<slug>.json  one topic per file: {"title", "say": [...], "source_label", "priority" (optional),
+                                "lines": [{"text", "source"}]}
   <kb>/screen.json            what the screen found, and the person's decision on each: keep or drop
   <kb>/uploaded.json          the sha256 of each file the person said they uploaded
   <kb>/out/*.txt, manifest.json, UPLOAD.md   written by build, from the files above, never by hand
@@ -31,7 +32,8 @@ PATTERNS = (
     ("host", r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|cloud|internal|local|corp|legal|app|ai)\b"),
     ("repo", r"\b[A-Za-z][\w.-]{2,}/[\w.]*[-_][\w.-]*\b"),
     ("internal", r"(?i:\b(?:internal only|internal use|confidential|do not distribute|not for distribution|proprietary)\b)"),
-    ("name", r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b"),
+    # two or more capitalized words, or one run-together name ("NorthwindCorp"): a person, a company, a product
+    ("name", r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\b"),
 )
 
 
@@ -233,6 +235,9 @@ def problems(root):
         size = len(render(t, decisions).encode("utf-8")) if t.get("title") and lines else 0
         if size > int(lim.get("max_bytes", 5_000_000)):
             out.append(f"{stem}: {size} bytes is over the limit of {lim['max_bytes']}: split the topic")
+        pr = t.get("priority")
+        if pr is not None and (isinstance(pr, bool) or not isinstance(pr, int) or pr < 1):
+            out.append(f"{stem}: priority is '{pr}', not a whole number from 1 up (1 is uploaded first)")
     found = findings(topics)
     undecided = sorted({key(f) for f in found if key(f) not in decisions})
     if undecided:
@@ -278,8 +283,9 @@ def build(root):
         h = hashlib.sha256(text.encode("utf-8")).hexdigest()
         status = "new" if name not in uploaded else ("uploaded, unchanged" if uploaded[name] == h else "changed since upload")
         files.append({"file": name, "title": squash(t["title"]), "bytes": len(text.encode("utf-8")), "sha256": h,
-                      "score": score(t, decisions), "status": status})
-    files.sort(key=lambda x: (-x["score"], x["file"]))
+                      "score": score(t, decisions), "status": status, "priority": t.get("priority")})
+    # a priority someone set comes first, lowest number first; the rest follow by how much they hold
+    files.sort(key=lambda x: (x["priority"] is None, x["priority"] or 0, -x["score"], x["file"]))
     top = int(lim.get("recommend", 5))
     for i, f in enumerate(files):
         f["rank"] = i + 1

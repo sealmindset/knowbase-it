@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 -- 2026-12-06
+
+From the first real run, on five pages about one framework.
+
+- The screen now lists a run-together name ("NorthwindCorp"). It had let an organisation's name through, because
+  it only looked for two or more separate capitalized words.
+- A topic can carry a `priority`, and those come first on the upload sheet. Ranking by size alone had put the
+  definition of the subject seventh.
+
 ## 0.1.0 -- 2026-12-06
 
 The first release.

@@ -132,7 +132,9 @@ answers in `kb.json`. Do not interview further: the content is the documents.
 
 **3 -- Cut topics.** Section 3 of the reference. One topic per file in `topics/<nn>-<slug>.json`, written the
 moment it is settled, with its lines copied from the source. Run `python3 -I scripts/kb.py check <kb>` as you
-go and fix what it names in the topic file. Tell the person in a few lines what the topics are and what you left out.
+go and fix what it names in the topic file. Give a `priority` (1, 2, 3 ...) to the few topics someone new to
+the subject needs first; that order is your judgment, so show it. Tell the person in a few lines what the topics
+are and what you left out.
 
 **4 -- Screen.** `python3 -I scripts/kb.py screen <kb>`. Show what it found, grouped by kind, with counts. Ask
 keep or drop (selects, kind by kind, exceptions named), and record the answers with `--keep` and `--drop`. Say
