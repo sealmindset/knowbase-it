@@ -157,6 +157,30 @@ sed -n '/^## Upload now/,/^## Later/p' "$dir/UPLOAD.md" | grep -q "widget-01-che
   && ! sed -n '/^## Upload now/,/^## Later/p' "$dir/UPLOAD.md" | grep -q "widget-02-contact.txt" \
   && ok "the upload sheet asks only for what is new or changed" || bad "upload sheet: $(cat "$dir/UPLOAD.md")"
 
+# --- a priority someone set comes before size, and a run-together name is screened ------------------------------
+python3 -I - "$dir/topics/03-dashboard.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1])); d["priority"] = 1; json.dump(d, open(sys.argv[1], "w"))
+EOF
+kb build "$dir" >/dev/null
+python3 -I - "$dir/manifest.json" <<'EOF' && ok "a topic with a priority is ranked ahead of larger ones" || bad "priority: $(cat "$dir/manifest.json")"
+import json, sys
+f = json.load(open(sys.argv[1]))["files"]
+assert f[0]["file"] == "widget-03-dashboard.txt" and f[0]["rank"] == 1 and f[0]["score"] < f[1]["score"], f
+EOF
+python3 -I - "$dir/topics/03-dashboard.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1])); d["priority"] = "first"; json.dump(d, open(sys.argv[1], "w"))
+EOF
+out="$(kb check "$dir")"; [ $? -eq 1 ] && printf '%s' "$out" | grep -q "priority is 'first', not a whole number" && ok "a priority that is not a whole number fails" || bad "bad priority: $out"
+cp "$t/keep.json" "$dir/topics/03-dashboard.json"
+printf 'The code lives with NorthwindCorp and nowhere else.\n' >> "$dir/sources/guide.txt"
+topic 06-org <<'EOF'
+{"title": "Where it lives", "say": [], "lines": [{"text": "The code lives with NorthwindCorp and nowhere else.", "source": "sources/guide.txt"}]}
+EOF
+out="$(kb screen "$dir")"; printf '%s' "$out" | grep -q "UNDECIDED name|NorthwindCorp" && ok "a run-together name is listed by the screen" || bad "run-together name: $out"
+rm "$dir/topics/06-org.json"; kb screen "$dir" >/dev/null
+
 # --- the person's own allow list -------------------------------------------------------------------------------
 topic 05-team <<'EOF'
 {"title": "The platform", "say": [], "lines": [{"text": "It's built on the \"Northwind\" platform.", "source": "sources/guide.txt"},
